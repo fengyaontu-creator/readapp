@@ -1,0 +1,143 @@
+Predicting Application Restart Possibility in a Digital Reading Platform Using Machine Learning
+
+Project Title:
+Student Names:
+
+1.Introduction
+ 1.1 Introduction
+User retention is a critical success factor for digital content platforms, particularly subscription-based reading applications. Application restarts or crashes negatively impact user experience and can lead to disengagement and eventual churn. Identifying users who are at higher possibilities of restart and understanding behavioural differences among user groups can enable targeted retention strategies and improvements in system stability.
+This project applies machine learning techniques to analyze user behavioural data from a digital reading application. The objectives are twofold: (1) estimate the causal impact of two activity on user restart rates. The analysis leverages causal machine learning techniques to isolate the treatment effect (uplift) for individual users and (2) to segment users into meaningful behavioural clusters using unsupervised learning. By combining predictive modelling with clustering analysis, the study aims to provide actionable insights to support retention and monetization strategies.
+1.2 Business Context
+Mobile reading applications define users who have not accessed the app for 90 days as churned users.
+The user operations team's reactivation strategy for these users is as follows: when a user reaches exactly 90 days without opening the app, a pop-up notification is displayed stating: ‘Long time no see! Open the app to claim your free copy of [XX]’. [XX] refers to a paid book the user previously viewed or interacted with but did not purchase. Upon reopening the app, a pop-up displays a list of these books, allowing the user to select one paid title to add to their library free of charge. Employing this reactivation approach yielded an app re-launch rate of approximately 1.2% on the day the pop-up was sent.
+After running the free book offer for some time, the operations team designed a new reactivation campaign aiming to boost app re-launch rates. The revised pop-up message read: ‘Long time no see! Log in to receive membership access.’ Upon re-entering the app, users were notified they had gained a 7-day trial membership.
+Offering complimentary membership incurs higher operational costs (copyright fees, membership-exclusive service expenses, etc.) than providing free paid books. Consequently, the complimentary membership strategy was deployed only to a subset of churned users.
+To validate the complimentary membership strategy's efficacy, operations selected users who had recently churned within the past week. Thirty percent of this group received the complimentary membership push, while the remaining users continued to receive the free paid book offer.
+Data analysts must assess whether the complimentary membership campaign increased app reactivation rates and determine which user segments each recall approach is most effective for. Given budget constraints, which user characteristics should be prioritised for the complimentary membership strategy?
+
+
+2.Problem Definition
+The primary goal of this project is to predict whether a user will experience an application restart event, which is treated as a proxy for churn risk. In addition, the project seeks to group users into distinct segments based on their engagement behaviours.
+Formally, the tasks are defined as:
+A binary classification problem, where the target variable Is_restart indicates whether a restart event occurs.
+An unsupervised clustering problem, where users are segmented based on standardized behavioural features.
+oThe analysis assumes that historical behavioural data is representative of future user behaviour and that restart events are indicative of potential churn risk.
+
+3.Dataset Description
+The dataset consists of anonymized user-level activity logs collected from a digital reading application. Each record represents aggregated user behavior over a defined observation period.
+3.1 Key Features
+Engagement intensity: Read_time, Read_days, Read_books
+Lifecycle duration: Register_days
+Reading completion behavior: Books_finish_0_25, Books_finish_25_50, Books_finish_50_75, Books_finish_75_100
+Commercial indicators: Is_buy_vip, Is_new_activity
+Content preference: Most_book_type
+Target variable: Is_restart
+oThe dataset is highly imbalanced, with restart events accounting for approximately 1–2% of all observations.
+3.2 Preprocessing
+Categorical variables were encoded using one-hot encoding, while numerical features were standardized using z-score normalization. To manage computational cost, subsampling was applied during model training when necessary.
+
+4.Algorithm Selection and Rationale
+4.1 Churn Prediction Model
+A Random Forest classifier was selected for churn prediction due to its ability to model non-linear relationships, handle mixed data types, and provide interpretable feature importance measures.Class imbalance was addressed using class-weighted training.The dataset was split into training (80%) and testing (20%) sets using stratified sampling to preserve class proportions.
+
+K-Means Clustering
+K-Means clustering was chosen for user segmentation due to, scalability to large datasets, interpretability of cluster centroids and suitability for numeric, standardized behavioural data.
+
+ 	   4.2 Model Evaluation
+Given the strong class imbalance, ROC-AUC was selected as the primary evaluation metric, as it is threshold-independent and better suited to imbalanced classification problems. Precision, recall, and F1-score were also reported for completeness.
+
+ 	   4.3 Feature Importance and Explainability
+ Feature importance was analyzed using:
+Mean Decrease in Impurity (MDI)
+Permutation importance
+SHAP (where computationally feasible)
+
+These methods were used to validate the robustness and interpretability of model predictions.
+
+4.4 Alternative Algorithms
+Logistic regression and gradient boosting were considered. Random Forest was preferred for its balance between performance and interpretability.
+
+5.Methodology
+Clustering and User Segmentation
+
+5.1 Dimensionality Reduction
+Prior to clustering, Principal Component Analysis (PCA) was applied to reduce dimensionality while preserving variance. PCA also enabled visualization of user distributions in two dimensions.
+
+5.2 K-Means Clustering
+K-Means clustering was applied to the PCA-transformed data. The number of clusters was determined using silhouette analysis, and a solution with k = 3 clusters was selected as it provided a reasonable balance between cohesion and separation.
+
+6.Implementation
+6.1 Estimate the Causal Impact
+The implementation pipeline consists of four primary stages:
+Data Preparation & Feature Engineering: The raw user data is preprocessed to define the Treatment variable (T: Is_new_activity), the Outcome variable (Y: Is_restart), and the Control features (X: e.g., Read_days, Books_finish, Is_buy_vip).
+Causal Model Initialization: The EconML library is utilized to initialize a Causal Forest model, specifically the Double Machine Learning approach, to estimate effects.
+Class Imbalance Handling: A custom sample weighting strategy is applied during the training phase to address the low conversion rate in the dataset.
+Uplift Estimation & Evaluation: The model predicts the individual uplift for the test set. Evaluation functions, such as Qini curves and distribution histograms, are defined to assess the model's ability to differentiate between persuadable and non-persuadable users.
+6.2 Clustering and User Segmentation
+pandas, numpy for data processing
+scikit-learn for modeling and evaluation
+matplotlib for visualization
+SHAP for model explainability
+
+7.Results and Evaluation
+7.1 Churn Prediction Performance
+Metric	Value
+ROC-AUC	0.655
+Precision	0.00
+Recall	0.00
+F1-score	0.00
+Training samples	40,000
+Testing samples	10,000
+Due to the low prevalence of restart events, the default classification threshold of 0.5 resulted in no positive predictions, yielding zero precision, recall, and F1-score. This outcome is expected in highly imbalanced datasets. The ROC-AUC score of 0.655 indicates that the model demonstrates meaningful discriminatory power in ranking restart-prone users higher than non-restart users.
+7.2 Feature Importance Analysis
+Feature importance analysis revealed that user engagement intensity variables are the strongest predictors of restart behavior. In particular, Read_time, Register_days, Read_days, and Read_books consistently ranked highest across importance measures.
+Reading completion patterns contributed moderately, with early abandonment (0–25% completion) being more predictive than full completion. Content category and VIP purchase status showed relatively low importance, indicating that behavioral engagement is more influential than content preference or monetization status in predicting restart risk.
+
+7.3 Uplift Effect
+stering Evaluation
+2.1 Overall Uplift Effect Distribution
+After estimating Uplift for users, it was found that the estimated Uplift values (i.e., the increased probability of reactivation due to VIP granting) are widely distributed, with an average Uplift of approximately 0.022. This indicates significant variation in the impact of VIP granting on different users' reactivation intent, providing a basis for refined operations.
+
+2.2 Feature Importance Analysis
+Analyzing the influence of features on Uplift heterogeneity using the Causal Forest DML model, the following features were found to be crucial in identifying high-Uplift users:
+
+Books_finish_75_100 (Number of books finished 75-100%): 0.667
+Books_finish_50_75 (Number of books finished 50-75%): 0.234
+Read_time (Reading duration): 0.037
+Read_days (Number of reading days): 0.027
+Read_books (Number of books read): 0.012
+Books_finish_0_25 (Number of books finished 0-25%): 0.011
+Insight: The depth of book completion (especially the number of books finished in the 75-100% and 50-75% completion ranges) is the most critical factor influencing users' sensitivity to VIP benefits. In contrast, Books_finish_0_25 has lower importance; although it shows a weak positive correlation with Uplift (correlation coefficient approximately 0.1345), the average Uplift trend for this metric is relatively flat with increasing numbers of books.
+7.3 Clustering Evaluation
+Silhouette analysis produced an average silhouette score of approximately 0.35, indicating moderate cluster separation. While clusters are not sharply separated, this level of cohesion is expected for real-world behavioral data where user engagement exists on a continuum.
+
+
+
+
+
+
+
+
+PCA visualization further supports the presence of three distinct yet overlapping user segments.
+7.4 Cluster-Level Restart Analysis
+Three user clusters were identified:
+Cluster 1: High-engagement users with the highest restart rate and VIP purchase probability.
+Cluster 0: Moderate-engagement users with medium restart risk.
+Cluster 2: Low-engagement users with the lowest observed restart rate but higher long-term churn risk due to inactivity.
+Across all clusters, new activity users (7-day membership) consistently exhibited higher restart rates (~5%) compared to free users (~1–2%).
+
+
+8.Discussion & Insights
+The results demonstrate that restart behavior is primarily driven by how users interact with the application, rather than what content they consume. High-engagement users are more exposed to restart events due to frequent usage, making system stability particularly critical for this segment.
+Moderate-engagement users represent the most promising target for free membership strategies, as they show sufficient engagement potential while not yet being fully converted to VIP status. Conversely, low-engagement users may require reactivation campaigns rather than technical optimizations.
+9.Limitation and Future Work
+Several limitations should be acknowledged. Restart events were used as a proxy for churn, and temporal dynamics were not explicitly modelled. Additionally, external factors such as device type or network conditions were not available.
+Future work could incorporate survival analysis, sequence modeling, and dynamic threshold optimization to further improve churn prediction and intervention strategies.
+
+
+10.Conclusion
+This project demonstrates the effectiveness of combining supervised and unsupervised machine learning techniques to analyze churn risk and user behavior. Despite severe class imbalance, the Random Forest model achieved meaningful ranking performance, while clustering analysis provided interpretable user segments. The findings offer actionable insights for improving application stability, retention, and monetization strategies.
+
+11.References
+[1] Breiman, L. (2001). Random Forests. Machine Learning.
+[2] Lundberg, S. M., & Lee, S. I. (2017). A Unified Approach to Interpreting    [3] Model Predictions.scikit-learn Documentation.
